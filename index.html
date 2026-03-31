@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoDi – Acceso a Área – Hand-OFF Prototype</title>
+<style>
+  /* ─── Design Tokens (Andes) ─── */
+  :root {
+    --color-bg-primary: #ffffff;
+    --color-bg-yellow: #ffe600;
+    --color-bg-overlay: rgba(40,40,52,0.6);
+    --color-surface-elevated: #ffffff;
+    --color-border-elevated: rgba(255,255,255,0);
+    --color-text-primary: #282834;
+    --color-text-secondary: #666666;
+    --color-text-accent: #434ce4;
+    --color-text-accent-loud: #ffffff;
+    --color-text-positive: #00a650;
+    --color-text-negative: #f23d4f;
+    --color-fill-accent-loud: #434ce4;
+    --color-fill-accent-quiet: #e9f1ff;
+    --color-fill-muted: #f5f5f5;
+    --color-fill-positive: #e8fff2;
+    --color-codi-icon-bg: #1a1a2e;
+    --color-purple-badge: #7b61ff;
+    --color-green-active: #00a650;
+    --color-snackbar-success-bg: #282834;
+    --color-snackbar-error-bg: #282834;
+    --color-red: #f23d4f;
+
+    --radius-containers: 20px;
+    --radius-actions: 12px;
+    --radius-full: 9999px;
+    --radius-large: 16px;
+    --radius-small: 8px;
+
+    --space-4: 4px;
+    --space-8: 8px;
+    --space-12: 12px;
+    --space-16: 16px;
+    --space-24: 24px;
+    --space-32: 32px;
+
+    --font-body-xsmall: 10px;
+    --font-body-small: 12px;
+    --font-body-medium: 14px;
+    --font-heading-small: 14px;
+    --font-heading-medium: 16px;
+    --font-heading-large: 20px;
+    --font-heading-huge: 24px;
+
+    --lh-body-xsmall: 12px;
+    --lh-body-small: 16px;
+    --lh-body-medium: 18px;
+    --lh-heading-medium: 20px;
+    --lh-heading-large: 24px;
+    --lh-heading-huge: 28px;
+
+    --shadow-low: 0px 2px 4px rgba(40,40,52,0.1);
+    --shadow-high-top: 0px -8px 12px rgba(40,40,52,0.1);
+    --shadow-modal: 0px 8px 12px rgba(37,37,55,0.1);
+  }
+
+  /* ─── Reset & Base ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #e8e8f5;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 20px;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  /* ─── Flow Navigation ─── */
+  .flow-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 900px;
+  }
+  .flow-nav button {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #434ce4;
+    background: white;
+    color: #434ce4;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .flow-nav button.active {
+    background: #434ce4;
+    color: white;
+  }
+  .flow-nav button:hover:not(.active) {
+    background: #e9f1ff;
+  }
+
+  .flow-label {
+    font-size: 11px;
+    color: #666;
+    text-align: center;
+    margin-bottom: 8px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* ─── Phone Shell ─── */
+  .phone-shell {
+    width: 360px;
+    height: 800px;
+    border-radius: 40px;
+    background: #111;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.35), 0 0 0 2px rgba(255,255,255,0.08);
+  }
+  .phone-notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 28px;
+    background: #111;
+    border-radius: 0 0 16px 16px;
+    z-index: 100;
+  }
+
+  /* ─── Screen ─── */
+  .screen {
+    display: none;
+    width: 360px;
+    height: 800px;
+    position: absolute;
+    top: 0; left: 0;
+    border-radius: 40px;
+    overflow: hidden;
+    background: var(--color-bg-primary);
+  }
+  .screen.active { display: block; }
+
+  /* ─── Status Bar ─── */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    position: relative;
+    z-index: 10;
+  }
+  .status-bar.white { color: white; }
+  .status-bar-icons {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .status-bar-icons span {
+    font-size: 12px;
+  }
+
+  /* ─── Header / NavBar ─── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: transparent;
+  }
+  .header-back-btn {
+    width: 40px; height: 40px;
+    border-radius: var(--radius-actions);
+    background: var(--color-fill-accent-quiet);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: var(--color-text-accent);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .header-title {
+    flex: 1;
+    font-size: var(--font-heading-huge);
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: var(--lh-heading-huge);
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .header-icon-btn {
+    width: 40px; height: 40px;
+    border-radius: var(--radius-actions);
+    background: var(--color-fill-accent-quiet);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--color-text-accent);
+    font-size: 16px;
+  }
+  .page-title {
+    padding: 8px 16px 12px;
+    font-size: var(--font-heading-huge);
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: var(--lh-heading-huge);
+  }
+
+  /* ─── SCREEN 1: HOME (mlm_individual) ─── */
+  .s-home {
+    background: var(--color-bg-yellow);
+  }
+  .home-status-bar {
+    padding: 14px 16px 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .home-top-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+  .home-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #a8d8ea, #7fa8d9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    overflow: hidden;
+  }
+  .home-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .home-greeting {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    flex: 1;
+  }
+  .home-top-icons {
+    display: flex; gap: 8px;
+  }
+  .home-icon-btn {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-small);
+    background: rgba(255,255,255,0.5);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .home-banner-promo {
+    margin: 0 16px;
+    background: rgba(0,0,0,0.12);
+    border-radius: 24px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .meli-badge {
+    background: #7b26c7;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .home-card {
+    background: white;
+    margin: 12px 16px 0;
+    border-radius: var(--radius-containers);
+    padding: 16px;
+    box-shadow: var(--shadow-low);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1.5px solid #e5e5e5;
+    margin-bottom: 12px;
+  }
+  .tab {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    padding: 8px 12px;
+    cursor: pointer;
+    position: relative;
+    border: none;
+    background: none;
+  }
+  .tab.active {
+    color: var(--color-text-primary);
+  }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1.5px; left: 0; right: 0;
+    height: 2px;
+    background: var(--color-text-primary);
+    border-radius: 2px;
+  }
+
+  .balance-amount {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .balance-sup { font-size: 16px; }
+  .balance-icon { font-size: 18px; color: var(--color-text-accent); margin-left: 6px; cursor: pointer; }
+  .balance-positive {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-positive);
+    margin: 2px 0 10px;
+  }
+  .balance-positive::before { content: '↑ '; }
+  .ingresar-promo {
+    background: #e8fff2;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ingresar-promo p {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    flex: 1;
+    line-height: 1.3;
+  }
+  .btn-accent {
+    background: var(--color-fill-accent-loud);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: var(--radius-actions);
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .balance-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .balance-row:last-child { border-bottom: none; }
+  .balance-row-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+  .balance-row-emoji { font-size: 18px; }
+  .balance-row-value { font-size: 14px; font-weight: 600; color: var(--color-text-primary); }
+
+  .card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+  .card-row-icons { display: flex; gap: 4px; align-items: center; }
+
+  .home-credit-section {
+    padding: 16px 16px 0;
+  }
+  .section-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .link-accent {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-accent);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 2px;
+  }
+
+  .credit-cards-row {
+    display: flex;
+    gap: 8px;
+  }
+  .credit-mini-card {
+    flex: 1;
+    background: #f5f5f5;
+    border-radius: 16px;
+    padding: 14px;
+    min-height: 80px;
+  }
+  .credit-mini-label {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
+  }
+  .credit-mini-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  /* ─── Bottom Tab Bar ─── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-top: 1px solid rgba(255,255,255,0);
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--shadow-high-top);
+    display: flex;
+    padding: 8px 0 20px;
+    z-index: 50;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 2px 0;
+    position: relative;
+    border: none;
+    background: none;
+  }
+  .tab-indicator {
+    position: absolute;
+    top: -8px; left: 50%;
+    transform: translateX(-50%);
+    width: 32px; height: 4px;
+    background: var(--color-text-accent);
+    border-radius: 24px;
+    box-shadow: 0 2px 4px rgba(40,40,52,0.1);
+  }
+  .tab-icon {
+    font-size: 22px;
+  }
+  .tab-icon-center {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--color-fill-accent-loud);
+    box-shadow: 0 0 12px rgba(67,76,228,0.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    color: white;
+    margin-top: -8px;
+  }
+  .tab-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+  .tab-label.active { color: var(--color-text-accent); }
+  .tab-label.center { color: var(--color-text-secondary); }
+
+
+  /* ─── SCREEN 2: MLM DRAWER (Más) ─── */
+  .s-drawer {
+    background: white;
+  }
+  .drawer-header-bg {
+    background: var(--color-bg-yellow);
+    padding: 0 0 16px;
+  }
+  .drawer-user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+  }
+  .drawer-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid white;
+  }
+  .drawer-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    padding: 0 16px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .drawer-chevron { font-size: 16px; color: var(--color-text-secondary); }
+  .drawer-search-btn {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-small);
+    background: rgba(0,0,0,0.1);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .drawer-promo-row {
+    margin: 0 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .promo-pill {
+    background: rgba(123,38,199,0.12);
+    border-radius: 24px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .promo-pill-text { font-size: 13px; font-weight: 600; color: var(--color-text-primary); flex: 1; }
+  .drawer-body {
+    overflow-y: auto;
+    height: calc(800px - 180px - 80px);
+    padding-bottom: 80px;
+  }
+
+  .drawer-assistant {
+    margin: 16px;
+    background: linear-gradient(135deg, #e9f1ff, #f0ecff);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .assistant-icon { font-size: 22px; color: var(--color-text-accent); }
+  .assistant-title { font-size: 14px; font-weight: 700; color: var(--color-text-primary); }
+  .assistant-subtitle { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+
+  .drawer-section-title {
+    padding: 16px 16px 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .drawer-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid #f5f5f5;
+  }
+  .drawer-menu-item:hover { background: #fafafa; }
+  .drawer-menu-icon { font-size: 20px; width: 24px; text-align: center; flex-shrink: 0; }
+  .drawer-menu-label { font-size: 14px; font-weight: 500; color: var(--color-text-primary); flex: 1; }
+  .drawer-menu-badge {
+    background: var(--color-fill-accent-quiet);
+    color: var(--color-text-accent);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .codi-menu-item {
+    background: linear-gradient(90deg, #1a1a2e, #2a2a4e);
+    margin: 8px 16px 0;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .codi-menu-item .drawer-menu-item {
+    border-bottom: none;
+    padding: 14px 16px;
+  }
+  .codi-menu-label { color: white !important; font-weight: 700 !important; }
+  .codi-chevron { color: rgba(255,255,255,0.6); font-size: 16px; }
+
+  /* ─── SCREEN 3: TRANSITION TO MPW ─── */
+  .s-transition {
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .transition-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 16px;
+    padding: 40px;
+  }
+  .transition-spinner {
+    width: 48px; height: 48px;
+    border: 3px solid #e5e5e5;
+    border-top-color: #00b1ea;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .transition-footer {
+    padding: 16px 24px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0), white 30%);
+    width: 100%;
+    text-align: center;
+  }
+  .ingresando-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    margin-bottom: 6px;
+  }
+  .mp-wallet-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .mp-logo-icon {
+    width: 36px; height: 36px;
+    background: #00b1ea;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .wallet-tag {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--color-text-secondary);
+    border-left: 1.5px solid #ddd;
+    padding-left: 8px;
+  }
+
+  /* ─── SCREEN 4 & 5: CONFIG CODI + MODAL ─── */
+  .s-config {
+    background: var(--color-bg-primary);
+  }
+  .config-content {
+    overflow-y: auto;
+    height: calc(800px - 80px);
+    padding-bottom: 80px;
+  }
+  .config-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: white;
+    cursor: pointer;
+  }
+  .config-thumbnail {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--color-codi-icon-bg);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .codi-logo-text {
+    font-size: 13px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -0.5px;
+    font-style: italic;
+  }
+  .config-item-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .config-item-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #e8fff2;
+    color: var(--color-text-positive);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-top: 3px;
+  }
+  .config-item-badge::before { content: '●'; font-size: 8px; }
+
+  .config-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px;
+  }
+  .config-toggle-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    line-height: 1.4;
+    flex: 1;
+    padding-right: 16px;
+  }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    width: 42px; height: 26px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .toggle-switch input { display: none; }
+  .toggle-track {
+    width: 42px; height: 26px;
+    border-radius: 13px;
+    background: #e0e0e0;
+    transition: background 0.25s;
+    position: relative;
+    border: 0;
+  }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: transform 0.25s;
+  }
+  .toggle-switch.on .toggle-track { background: var(--color-fill-accent-loud); }
+  .toggle-switch.on .toggle-thumb { transform: translateX(16px); }
+  .toggle-switch.pending .toggle-track { background: #e0e0e0; outline: 2px solid var(--color-fill-accent-loud); }
+  .toggle-switch.error-state .toggle-track { background: #e0e0e0; }
+
+  .config-other-actions {
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin-top: 8px;
+  }
+  .config-action-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+  .config-action-icon { font-size: 18px; color: var(--color-text-secondary); }
+  .config-action-label { font-size: 14px; font-weight: 500; color: var(--color-text-primary); flex: 1; }
+  .config-action-chevron { font-size: 14px; color: var(--color-text-secondary); }
+
+  /* MPW Footer */
+  .mpw-footer {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(29,52,255,0.08);
+    backdrop-filter: blur(8px);
+    border-radius: 16px 16px 0 0;
+    padding: 8px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mpw-footer-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mpw-brand {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .mpw-brand-icon {
+    width: 24px; height: 24px;
+    background: #00b1ea;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+  .mpw-wallet-text {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    border-left: 1.5px solid rgba(0,0,0,0.2);
+    padding-left: 10px;
+  }
+
+  /* ─── MODAL OVERLAY ─── */
+  .modal-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: var(--color-bg-overlay);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    border-radius: 40px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-card {
+    background: white;
+    border-radius: var(--radius-containers);
+    box-shadow: var(--shadow-modal);
+    padding: 24px;
+    width: 100%;
+    max-width: 320px;
+    position: relative;
+  }
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 0;
+  }
+  .modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 24px;
+    flex: 1;
+  }
+  .modal-dismiss {
+    width: 24px; height: 24px;
+    border: none; background: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
+    border-radius: 8px;
+  }
+  .modal-footer {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .btn-primary {
+    width: 100%;
+    height: 48px;
+    background: var(--color-fill-accent-loud);
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    border: none;
+    border-radius: var(--radius-actions);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-secondary {
+    width: 100%;
+    height: 48px;
+    background: var(--color-fill-accent-quiet);
+    color: var(--color-text-accent);
+    font-size: 14px;
+    font-weight: 700;
+    border: none;
+    border-radius: var(--radius-actions);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+  }
+  .btn-secondary:hover { opacity: 0.85; }
+  .btn-loading-spinner {
+    width: 22px; height: 22px;
+    border: 2.5px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* ─── SNACKBAR ─── */
+  .snackbar {
+    position: absolute;
+    bottom: 90px;
+    left: 16px; right: 16px;
+    background: var(--color-snackbar-success-bg);
+    color: white;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 16px;
+    border-radius: 12px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 300;
+    animation: slideUp 0.3s ease-out;
+  }
+  .snackbar.show { display: flex; }
+  .snackbar.error { background: var(--color-snackbar-error-bg); }
+  .snackbar-icon { font-size: 16px; flex-shrink: 0; }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* ─── SCREEN 11: MODAL NOTIFICACIONES (on top of config) ─── */
+  .modal-notif-card {
+    background: white;
+    border-radius: var(--radius-containers);
+    box-shadow: var(--shadow-modal);
+    padding: 24px;
+    width: 100%;
+    position: relative;
+  }
+  .modal-notif-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 24px;
+    flex: 1;
+    padding-right: 8px;
+  }
+
+  /* ─── Hover states ─── */
+  .clickable { cursor: pointer; }
+  .clickable:hover { opacity: 0.85; }
+
+  /* ─── Scrollbar hide ─── */
+  .config-content::-webkit-scrollbar,
+  .drawer-body::-webkit-scrollbar { display: none; }
+
+  /* ─── Flow diagram tooltip ─── */
+  .flow-description {
+    max-width: 360px;
+    background: white;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: #444;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .flow-description strong { color: #434ce4; }
+
+  /* ─── Disabled overlay for background content ─── */
+  .screen-dimmed::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(40,40,52,0.6);
+    z-index: 100;
+    border-radius: 40px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- Flow Navigation -->
+<div class="flow-nav">
+  <button class="active" onclick="goTo(0, this)" title="Pantalla inicial - HOME Mercado Pago">1. HOME</button>
+  <button onclick="goTo(1, this)" title="Drawer / Menú 'Más'">2. Menú Más</button>
+  <button onclick="goTo(2, this)" title="Transición a Mercado Pago Wallet">3. Transición MPW</button>
+  <button onclick="goTo(3, this)" title="Modal: Elige Mercado Pago (estado inicial)">4. Modal CoDi</button>
+  <button onclick="goTo(4, this)" title="Modal: Loading (elegir MP)">5. Modal Loading</button>
+  <button onclick="goTo(5, this)" title="Configuración CoDi – Toggle off (sin activar)">6. Config CoDi (toggle off)</button>
+  <button onclick="goTo(6, this)" title="Configuración CoDi – Toggle activado + snackbar éxito">7. Config + éxito</button>
+  <button onclick="goTo(7, this)" title="Configuración CoDi – Toggle off + snackbar error">8. Config + error</button>
+  <button onclick="goTo(8, this)" title="Configuración CoDi – Estado final activado">9. Config activado</button>
+  <button onclick="goTo(9, this)" title="Modal: Notificaciones (Entendido)">10. Modal Notif.</button>
+</div>
+
+<div id="flow-info" class="flow-description">
+  <strong>Pantalla 1 de 10</strong> — HOME Mercado Pago
+  <br>El usuario entra al home. En el menú "Más" se ve la entrada a CoDi®.
+</div>
+
+<!-- Phone Shell -->
+<div class="phone-shell">
+  <div class="phone-notch"></div>
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 1: HOME (mlm_individual)
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen active s-home" id="screen-0">
+    <!-- Status Bar -->
+    <div class="home-status-bar">
+      <span style="font-size:14px;font-weight:600;">9:30</span>
+      <div class="status-bar-icons">
+        <span>▲</span><span>📶</span><span>🔋</span>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="home-top-bar">
+      <div class="home-avatar">🐬</div>
+      <div class="home-greeting">Hola, Andrés</div>
+      <div class="home-top-icons">
+        <button class="home-icon-btn">🔍</button>
+        <button class="home-icon-btn">🔔</button>
+      </div>
+    </div>
+
+    <!-- Promo banner -->
+    <div class="home-banner-promo" style="margin:0 16px 12px;">
+      <span class="meli-badge">meli+</span>
+      <span style="font-size:13px;font-weight:600;flex:1;">¡Aprovecha tus beneficios este mes!</span>
+      <span style="color:#888;">›</span>
+    </div>
+
+    <!-- Balance Card -->
+    <div class="home-card" style="margin-top:0;">
+      <div class="tabs">
+        <button class="tab active">Saldo</button>
+        <button class="tab">Apartados</button>
+        <button class="tab">Criptomonedas</button>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:2px;margin-bottom:2px;">
+        <div class="balance-amount">$ 400<sup class="balance-sup">20</sup></div>
+        <span class="balance-icon">👁</span>
+        <span style="margin-left:auto;font-size:18px;color:#888;">›</span>
+      </div>
+      <div class="balance-positive">Generando ganancias del 13% anual 🔥</div>
+      <div class="ingresar-promo">
+        <p>Disfruta del 13% anual hasta fin de septiembre</p>
+        <button class="btn-accent" onclick="goTo(0, document.querySelector('.flow-nav button:nth-child(1)'))">Ingresar dinero</button>
+      </div>
+      <div class="balance-row">
+        <div class="balance-row-label"><span class="balance-row-emoji">😊</span> Meli Dólar</div>
+        <div class="balance-row-value">$ 200</div>
+      </div>
+      <div class="balance-row card-row">
+        <div class="balance-row-label">Tarjeta Debit Mastercard® <span>💳</span><span>🐢</span></div>
+        <span style="color:#888;">›</span>
+      </div>
+    </div>
+
+    <!-- Credit Card Section -->
+    <div class="home-credit-section">
+      <div class="section-title-row">
+        <div class="section-title">Tarjeta de crédito VISA 🐢</div>
+      </div>
+      <div class="link-accent" style="margin-bottom:10px;">Administrar →</div>
+      <div class="credit-cards-row">
+        <div class="credit-mini-card">
+          <div class="credit-mini-label">Límite disponible</div>
+          <div class="credit-mini-value">$ 750<sup style="font-size:11px;">15</sup></div>
+          <div class="link-accent" style="font-size:12px;margin-top:4px;">Liberar →</div>
+        </div>
+        <div class="credit-mini-card">
+          <div class="credit-mini-label">Consumo del mes</div>
+          <div class="credit-mini-value">$ 300</div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;">Corta el 29/jun</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-item" onclick="goTo(0, document.querySelectorAll('.flow-nav button')[0])">
+        <div class="tab-indicator"></div>
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label active">Cuenta</span>
+      </button>
+      <button class="tab-item">
+        <span class="tab-icon">↩️</span>
+        <span class="tab-label">Retiros</span>
+      </button>
+      <button class="tab-item" onclick="goTo(0, document.querySelectorAll('.flow-nav button')[0])">
+        <div class="tab-icon-center">⇄</div>
+        <span class="tab-label center">Transferir</span>
+      </button>
+      <button class="tab-item">
+        <span class="tab-icon">💲</span>
+        <span class="tab-label">Pagos</span>
+      </button>
+      <button class="tab-item" onclick="goTo(1, document.querySelectorAll('.flow-nav button')[1])">
+        <span class="tab-icon">☰</span>
+        <span class="tab-label">Más</span>
+      </button>
+    </div>
+  </div><!-- /screen-0 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 2: MLM DRAWER
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-drawer" id="screen-1">
+    <!-- Header bg yellow -->
+    <div class="drawer-header-bg">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px 4px;">
+        <span style="font-size:14px;font-weight:600;">9:30</span>
+        <div class="status-bar-icons"><span>▲</span><span>📶</span><span>🔋</span></div>
+      </div>
+      <div style="display:flex;align-items:center;padding:8px 16px 4px;gap:10px;">
+        <div class="drawer-avatar" style="width:44px;height:44px;background:linear-gradient(135deg,#a8d8ea,#7fa8d9);border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;">🐬</div>
+        <div class="drawer-name">Andrés González <span class="drawer-chevron">›</span></div>
+        <button class="drawer-search-btn">🔍</button>
+      </div>
+      <div class="drawer-promo-row">
+        <div class="promo-pill">
+          <span class="meli-badge">meli+</span>
+          <span class="promo-pill-text">Suscríbete desde $ 49.90/mes</span>
+          <span style="color:#888;">↗</span>
+        </div>
+        <div class="promo-pill" style="background:rgba(0,0,0,0.06);">
+          <span style="font-size:18px;">😊</span>
+          <span class="promo-pill-text">Mercado Libre</span>
+          <span style="color:#888;">↗</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer body -->
+    <div class="drawer-body">
+      <!-- Assistant -->
+      <div class="drawer-section-title">Ayuda</div>
+      <div class="drawer-assistant">
+        <span class="assistant-icon">✦</span>
+        <div>
+          <div class="assistant-title">Asistente personal</div>
+          <div class="assistant-subtitle">Lleva más fácil tus finanzas diarias.</div>
+        </div>
+        <span style="color:var(--color-text-accent);font-size:18px;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">💬</span>
+        <span class="drawer-menu-label">Consultas recientes</span>
+        <span style="color:#888;">›</span>
+      </div>
+
+      <!-- Menu -->
+      <div class="drawer-section-title" style="margin-top:4px;">Menu</div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">🔐</span>
+        <span class="drawer-menu-label">Seguridad</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">📱</span>
+        <span class="drawer-menu-label">Cobrar</span>
+        <span class="drawer-menu-badge">Conocer</span>
+        <span style="color:#888;margin-left:4px;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">📲</span>
+        <span class="drawer-menu-label">Recargar celular</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">🎁</span>
+        <span class="drawer-menu-label">Invita y gana</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">💰</span>
+        <span class="drawer-menu-label">Tu dinero</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">🏧</span>
+        <span class="drawer-menu-label">Retirar dinero</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">📡</span>
+        <span class="drawer-menu-label">Acerca y paga</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">💳</span>
+        <span class="drawer-menu-label">Créditos</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">📦</span>
+        <span class="drawer-menu-label">Apartados</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">₿</span>
+        <span class="drawer-menu-label">Criptomonedas</span>
+        <span style="color:#888;">›</span>
+      </div>
+      <div class="drawer-menu-item">
+        <span class="drawer-menu-icon">🛡</span>
+        <span class="drawer-menu-label">Seguros y garantías</span>
+        <span style="color:#888;">›</span>
+      </div>
+
+      <!-- CoDi entry - CLICKABLE -->
+      <div class="codi-menu-item clickable" onclick="goTo(2, document.querySelectorAll('.flow-nav button')[2])">
+        <div class="drawer-menu-item">
+          <div class="config-thumbnail" style="width:36px;height:36px;flex-shrink:0;">
+            <span class="codi-logo-text" style="font-size:11px;">CoDi®</span>
+          </div>
+          <span class="drawer-menu-label codi-menu-label" style="color:white;font-weight:700;margin-left:4px;">CoDi®</span>
+          <span class="codi-chevron">›</span>
+        </div>
+      </div>
+
+      <div style="height:16px;"></div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-item" onclick="goTo(0, document.querySelectorAll('.flow-nav button')[0])">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label">Cuenta</span>
+      </button>
+      <button class="tab-item">
+        <span class="tab-icon">↩️</span>
+        <span class="tab-label">Retiros</span>
+      </button>
+      <button class="tab-item">
+        <div class="tab-icon-center">⇄</div>
+        <span class="tab-label center">Transferir</span>
+      </button>
+      <button class="tab-item">
+        <span class="tab-icon">💲</span>
+        <span class="tab-label">Pagos</span>
+      </button>
+      <button class="tab-item">
+        <div class="tab-indicator"></div>
+        <span class="tab-icon">☰</span>
+        <span class="tab-label active">Más</span>
+      </button>
+    </div>
+  </div><!-- /screen-1 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 3: TRANSICIÓN A MPW
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-transition" id="screen-2">
+    <div class="transition-content">
+      <div class="transition-spinner"></div>
+    </div>
+    <div class="transition-footer">
+      <div class="ingresando-label">INGRESANDO A</div>
+      <div class="mp-wallet-logo">
+        <div class="mp-logo-icon">🤝</div>
+        <div>
+          <span style="font-weight:700;font-size:16px;">mercado<br>pago</span>
+        </div>
+        <div class="wallet-tag">WALLET</div>
+      </div>
+    </div>
+    <!-- Auto-advance trigger -->
+    <div id="transition-advance" style="display:none;"></div>
+  </div><!-- /screen-2 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 4: MODAL "Elige Mercado Pago" (estado 1)
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-3">
+    <!-- Background: Config CoDi screen (dimmed) -->
+    <div style="position:absolute;inset:0;pointer-events:none;">
+      <div style="padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+          <span>9:30</span>
+          <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+          <div class="header-back-btn" style="pointer-events:none;">‹</div>
+          <div style="flex:1;"></div>
+          <div class="header-icon-btn" style="pointer-events:none;">?</div>
+          <div class="header-icon-btn" style="pointer-events:none;">✦</div>
+        </div>
+        <div class="page-title">Configuración</div>
+        <div class="config-menu-row">
+          <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+          <div>
+            <div class="config-item-title">CoDi®</div>
+            <div class="config-item-badge">Activo</div>
+          </div>
+        </div>
+        <div style="padding:0 16px;margin-top:8px;font-size:14px;font-weight:500;color:#333;line-height:1.4;">
+          Recibir notificaciones para pagar con CoDi® en Mercado Pago Wallet
+        </div>
+      </div>
+    </div>
+    <!-- Dark overlay -->
+    <div style="position:absolute;inset:0;background:rgba(40,40,52,0.6);z-index:100;border-radius:40px;"></div>
+    <!-- Modal card -->
+    <div style="position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;border-radius:40px;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title">Elige Mercado Pago como app principal para pagar con CoDi®</div>
+          <button class="modal-dismiss" onclick="goTo(5, document.querySelectorAll('.flow-nav button')[5])">✕</button>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" onclick="goTo(4, document.querySelectorAll('.flow-nav button')[4])">
+            Elegir Mercado Pago
+          </button>
+          <button class="btn-secondary" onclick="goTo(5, document.querySelectorAll('.flow-nav button')[5])">
+            Ahora no
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- MPW Footer -->
+    <div class="mpw-footer" style="z-index:50;">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-3 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 5: MODAL LOADING (eligiendo MP)
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-4">
+    <!-- Background: Config CoDi screen (dimmed) -->
+    <div style="position:absolute;inset:0;pointer-events:none;">
+      <div style="padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+          <span>9:30</span>
+          <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+          <div class="header-back-btn" style="pointer-events:none;">‹</div>
+          <div style="flex:1;"></div>
+          <div class="header-icon-btn" style="pointer-events:none;">?</div>
+          <div class="header-icon-btn" style="pointer-events:none;">✦</div>
+        </div>
+        <div class="page-title">Configuración</div>
+        <div class="config-menu-row">
+          <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+          <div>
+            <div class="config-item-title">CoDi®</div>
+            <div class="config-item-badge">Activo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Dark overlay -->
+    <div style="position:absolute;inset:0;background:rgba(40,40,52,0.6);z-index:100;border-radius:40px;"></div>
+    <!-- Modal loading -->
+    <div style="position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;border-radius:40px;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title">Elige Mercado Pago como app principal para pagar con CoDi®</div>
+          <button class="modal-dismiss" style="visibility:hidden;">✕</button>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" style="cursor:default;">
+            <div class="btn-loading-spinner"></div>
+          </button>
+          <button class="btn-secondary" disabled style="opacity:0.5;cursor:not-allowed;">
+            Ahora no
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- MPW Footer -->
+    <div class="mpw-footer" style="z-index:50;">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-4 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 6: CONFIGURACIÓN CODI – Toggle OFF (pending)
+       "¿Se activó CoDi por primera vez? NO"
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-5">
+    <div style="padding-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+        <span>9:30</span>
+        <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+        <button class="header-back-btn" onclick="goTo(1, document.querySelectorAll('.flow-nav button')[1])">‹</button>
+        <div style="flex:1;"></div>
+        <button class="header-icon-btn">?</button>
+        <button class="header-icon-btn">✦</button>
+      </div>
+      <div class="page-title">Configuración</div>
+
+      <div class="config-menu-row">
+        <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+        <div>
+          <div class="config-item-title">CoDi®</div>
+          <div class="config-item-badge">Activo</div>
+        </div>
+      </div>
+
+      <div class="config-toggle-row">
+        <div class="config-toggle-label">Vas a recibir notificaciones para pagar con CoDi® en Mercado Pago Wallet</div>
+        <div class="toggle-switch pending" id="toggle-s5" onclick="goTo(9, document.querySelectorAll('.flow-nav button')[9])">
+          <div class="toggle-track">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-other-actions">Otras acciones</div>
+      <div class="config-action-row">
+        <span class="config-action-icon">🗑</span>
+        <span class="config-action-label">Desactivar CoDi®</span>
+        <span class="config-action-chevron">›</span>
+      </div>
+    </div>
+
+    <!-- MPW Footer -->
+    <div class="mpw-footer">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-5 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 7: CONFIG CODI – Toggle ON + Snackbar éxito
+       "¿Se activó CoDi por primera vez? SI → usuario activa toggle"
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-6">
+    <div style="padding-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+        <span>9:30</span>
+        <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+        <button class="header-back-btn" onclick="goTo(1, document.querySelectorAll('.flow-nav button')[1])">‹</button>
+        <div style="flex:1;"></div>
+        <button class="header-icon-btn">?</button>
+        <button class="header-icon-btn">✦</button>
+      </div>
+      <div class="page-title">Configuración</div>
+
+      <div class="config-menu-row">
+        <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+        <div>
+          <div class="config-item-title">CoDi®</div>
+          <div class="config-item-badge">Activo</div>
+        </div>
+      </div>
+
+      <div class="config-toggle-row">
+        <div class="config-toggle-label">Vas a recibir notificaciones para pagar con CoDi® en Mercado Pago Wallet</div>
+        <div class="toggle-switch on" id="toggle-s6">
+          <div class="toggle-track">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-other-actions">Otras acciones</div>
+      <div class="config-action-row">
+        <span class="config-action-icon">🗑</span>
+        <span class="config-action-label">Desactivar CoDi®</span>
+        <span class="config-action-chevron">›</span>
+      </div>
+    </div>
+
+    <!-- Snackbar: éxito -->
+    <div class="snackbar show" id="snackbar-success">
+      <span class="snackbar-icon">✓</span>
+      <span>Activaste las notificaciones para pagar con CoDi® en Mercado Pago Wallet.</span>
+    </div>
+
+    <!-- MPW Footer -->
+    <div class="mpw-footer">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-6 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 8: CONFIG CODI – Toggle OFF + Snackbar error
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-7">
+    <div style="padding-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+        <span>9:30</span>
+        <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+        <button class="header-back-btn" onclick="goTo(1, document.querySelectorAll('.flow-nav button')[1])">‹</button>
+        <div style="flex:1;"></div>
+        <button class="header-icon-btn">?</button>
+        <button class="header-icon-btn">✦</button>
+      </div>
+      <div class="page-title">Configuración</div>
+
+      <div class="config-menu-row">
+        <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+        <div>
+          <div class="config-item-title">CoDi®</div>
+          <div class="config-item-badge">Activo</div>
+        </div>
+      </div>
+
+      <div class="config-toggle-row">
+        <div class="config-toggle-label">Vas a recibir notificaciones para pagar con CoDi® en Mercado Pago Wallet</div>
+        <div class="toggle-switch error-state" id="toggle-s7">
+          <div class="toggle-track">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-other-actions">Otras acciones</div>
+      <div class="config-action-row">
+        <span class="config-action-icon">🗑</span>
+        <span class="config-action-label">Desactivar CoDi®</span>
+        <span class="config-action-chevron">›</span>
+      </div>
+    </div>
+
+    <!-- Snackbar: error -->
+    <div class="snackbar error show" id="snackbar-error">
+      <span class="snackbar-icon" style="color:#f23d4f;">●</span>
+      <span>No pudiste activar las notificaciones en Mercado Pago Wallet.</span>
+    </div>
+
+    <!-- MPW Footer -->
+    <div class="mpw-footer">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-7 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 9: CONFIG CODI – Estado final activado (sin snackbar)
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-8">
+    <div style="padding-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+        <span>9:30</span>
+        <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+        <button class="header-back-btn" onclick="goTo(1, document.querySelectorAll('.flow-nav button')[1])">‹</button>
+        <div style="flex:1;"></div>
+        <button class="header-icon-btn">?</button>
+        <button class="header-icon-btn">✦</button>
+      </div>
+      <div class="page-title">Configuración</div>
+
+      <div class="config-menu-row">
+        <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+        <div>
+          <div class="config-item-title">CoDi®</div>
+          <div class="config-item-badge">Activo</div>
+        </div>
+      </div>
+
+      <div class="config-toggle-row">
+        <div class="config-toggle-label">Vas a recibir notificaciones para pagar con CoDi® en Mercado Pago Wallet</div>
+        <div class="toggle-switch on" id="toggle-s8">
+          <div class="toggle-track">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-other-actions">Otras acciones</div>
+      <div class="config-action-row">
+        <span class="config-action-icon">🗑</span>
+        <span class="config-action-label">Desactivar CoDi®</span>
+        <span class="config-action-chevron">›</span>
+      </div>
+    </div>
+
+    <!-- MPW Footer -->
+    <div class="mpw-footer">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-8 -->
+
+
+  <!-- ═══════════════════════════════════════════════════
+       SCREEN 10: MODAL NOTIFICACIONES
+       Aparece sobre la Config CoDi (toggle pending)
+  ══════════════════════════════════════════════════════ -->
+  <div class="screen s-config" id="screen-9">
+    <!-- Background: Config CoDi -->
+    <div style="position:absolute;inset:0;pointer-events:none;">
+      <div style="padding-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 24px 4px;font-size:14px;font-weight:600;">
+          <span>9:30</span>
+          <div style="display:flex;gap:6px;"><span>▲</span><span>📶</span><span>🔋</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;">
+          <div class="header-back-btn" style="pointer-events:none;">‹</div>
+          <div style="flex:1;"></div>
+          <div class="header-icon-btn" style="pointer-events:none;">?</div>
+          <div class="header-icon-btn" style="pointer-events:none;">✦</div>
+        </div>
+        <div class="page-title">Configuración</div>
+        <div class="config-menu-row">
+          <div class="config-thumbnail"><span class="codi-logo-text">CoDi®</span></div>
+          <div>
+            <div class="config-item-title">CoDi®</div>
+            <div class="config-item-badge">Activo</div>
+          </div>
+        </div>
+        <div class="config-toggle-row">
+          <div class="config-toggle-label">Vas a recibir notificaciones para pagar con CoDi® en Mercado Pago Wallet</div>
+          <div class="toggle-switch pending">
+            <div class="toggle-track"><div class="toggle-thumb"></div></div>
+          </div>
+        </div>
+        <div class="config-other-actions">Otras acciones</div>
+        <div class="config-action-row">
+          <span class="config-action-icon">🗑</span>
+          <span class="config-action-label">Desactivar CoDi®</span>
+          <span class="config-action-chevron">›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dark overlay -->
+    <div style="position:absolute;inset:0;background:rgba(40,40,52,0.6);z-index:100;border-radius:40px;"></div>
+
+    <!-- Modal Notificaciones -->
+    <div style="position:absolute;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;border-radius:40px;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-notif-title">Podrás desactivarlo al elegir CoDi® en la app del banco de tu preferencia</div>
+          <button class="modal-dismiss" onclick="goTo(6, document.querySelectorAll('.flow-nav button')[6])">✕</button>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" onclick="goTo(6, document.querySelectorAll('.flow-nav button')[6])">
+            Entendido
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MPW Footer -->
+    <div class="mpw-footer" style="z-index:50;">
+      <div class="mpw-footer-inner">
+        <div class="mpw-brand"><div class="mpw-brand-icon">🤝</div> <span style="font-size:13px;font-weight:700;">mercado pago</span></div>
+        <span class="mpw-wallet-text">WALLET</span>
+      </div>
+    </div>
+  </div><!-- /screen-9 -->
+
+</div><!-- /phone-shell -->
+
+<!-- ─── JS ─── -->
+<script>
+  const FLOW_INFO = [
+    {
+      label: "Pantalla 1 de 10 — HOME Mercado Pago",
+      desc: "El usuario entra al home de Mercado Pago. En el menú \"Más\" (tab bar) se puede acceder a CoDi®."
+    },
+    {
+      label: "Pantalla 2 de 10 — Menú \"Más\" (Drawer)",
+      desc: "El drawer lista todas las opciones. CoDi® aparece al final, resaltado con fondo oscuro. <strong>Tocar CoDi®</strong> lleva a la transición."
+    },
+    {
+      label: "Pantalla 3 de 10 — Transición a Mercado Pago Wallet",
+      desc: "Pantalla de carga con spinner mientras se redirige a Mercado Pago Wallet (producto diferente al home)."
+    },
+    {
+      label: "Pantalla 4 de 10 — Modal: Elige Mercado Pago como app principal",
+      desc: "Modal sobre la pantalla de Configuración (ya dentro de MPW). Pregunta si el usuario quiere elegir MP como app principal para CoDi®. <strong>\"Elegir Mercado Pago\"</strong> dispara el loading. <strong>\"Ahora no\" / ✕</strong> cierra el modal."
+    },
+    {
+      label: "Pantalla 5 de 10 — Modal: Loading (procesando elección)",
+      desc: "El botón muestra spinner mientras el sistema procesa la elección. El usuario no puede interactuar."
+    },
+    {
+      label: "Pantalla 6 de 10 — Configuración CoDi® (toggle desactivado)",
+      desc: "Si CoDi® <strong>no se activó por primera vez</strong> (rama NO), o después de cerrar el modal. El toggle de notificaciones está desactivado. <strong>Tocar el toggle</strong> abre el modal de notificaciones."
+    },
+    {
+      label: "Pantalla 7 de 10 — Config CoDi® + Éxito (toggle activado)",
+      desc: "<strong>Rama SI</strong>: CoDi® se activó correctamente. El toggle está ON y aparece el snackbar: \"Activaste las notificaciones para pagar con CoDi® en Mercado Pago Wallet.\""
+    },
+    {
+      label: "Pantalla 8 de 10 — Config CoDi® + Error (toggle off)",
+      desc: "<strong>Rama error</strong>: No se pudo activar. El toggle queda desactivado y aparece el snackbar de error: \"No pudiste activar las notificaciones en Mercado Pago Wallet.\""
+    },
+    {
+      label: "Pantalla 9 de 10 — Config CoDi® (estado final activado)",
+      desc: "Estado final: Toggle ON, sin snackbar. CoDi® está completamente configurado en Mercado Pago Wallet."
+    },
+    {
+      label: "Pantalla 10 de 10 — Modal: Información de notificaciones",
+      desc: "Al tocar el toggle (mientras está off), aparece este modal informativo: \"Podrás desactivarlo al elegir CoDi® en la app del banco de tu preferencia\". <strong>\"Entendido\"</strong> cierra el modal y activa el toggle."
+    }
+  ];
+
+  let currentScreen = 0;
+  let transitionTimer = null;
+
+  function goTo(index, btnEl) {
+    // Remove active from all screens
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.flow-nav button').forEach(b => b.classList.remove('active'));
+
+    document.getElementById('screen-' + index).classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
+
+    // Update info
+    const info = FLOW_INFO[index];
+    document.getElementById('flow-info').innerHTML =
+      '<strong>' + info.label + '</strong><br>' + info.desc;
+
+    currentScreen = index;
+
+    // Auto-advance from transition screen and modal loading
+    if (transitionTimer) clearTimeout(transitionTimer);
+    if (index === 2) {
+      transitionTimer = setTimeout(() => {
+        goTo(3, document.querySelectorAll('.flow-nav button')[3]);
+      }, 2200);
+    }
+    if (index === 4) {
+      transitionTimer = setTimeout(() => {
+        goTo(5, document.querySelectorAll('.flow-nav button')[5]);
+      }, 1800);
+    }
+  }
+
+  // Init
+  goTo(0, document.querySelector('.flow-nav button'));
+</script>
+</body>
+</html>
